@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}FraudGuard | Мониторинг транзакций{% endblock %}</title>
+    <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
 
     <!-- Локальные CSS-ресурсы -->
     <link href="{% static 'vendor/bootstrap/css/bootstrap.min.css' %}" rel="stylesheet">
@@ -73,7 +74,7 @@
                 <i class="bi bi-shield-check text-primary fs-3 me-2"></i>
                 <div>
                     <h5 class="mb-0 fw-bold text-white">FraudGuard</h5>
-                    <small class="text-secondary">FinTech Security v0.0.4</small>
+                    <small class="text-secondary">FinTech Security v0.0.5</small>
                 </div>
             </div>
 
@@ -91,6 +92,11 @@
                 <li class="nav-item">
                     <a class="nav-link {% if 'new' in request.path %}active{% endif %}" href="/transactions/new/">
                         <i class="bi bi-plus-circle-fill"></i> Новая операция
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if request.path == '/notifications/' %}active{% endif %}" href="/notifications/">
+                        <i class="bi bi-bell-fill"></i> Уведомления
                     </a>
                 </li>
             </ul>

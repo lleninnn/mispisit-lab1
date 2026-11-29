@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+
+{% block title %}Уведомления | FraudGuard{% endblock %}
+{% block page_title %}Центр уведомлений{% endblock %}
+
+{% block content %}
+<div class="card content-card p-4">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
+        <div>
+            <h5 class="fw-bold mb-1">События для эксперта безопасности</h5>
+            <p class="text-muted small mb-0">
+                Внутренние уведомления создаются автоматически при регистрации новой транзакции.
+            </p>
+        </div>
+        <a href="/transactions/new/" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i> Зарегистрировать операцию
+        </a>
+    </div>
+
+    {% if notifications %}
+    <div class="list-group list-group-flush" aria-label="Список уведомлений">
+        {% for notification in notifications %}
+        <article class="list-group-item px-0 py-4">
+            <div class="d-flex align-items-start gap-3">
+                <i class="bi bi-bell-fill text-warning fs-3 mt-1" aria-hidden="true"></i>
+                <div class="flex-grow-1">
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                        <h6 class="fw-bold mb-0">Новая транзакция ожидает проверки</h6>
+                        <span class="badge bg-warning text-dark">{{ notification.status }}</span>
+                    </div>
+
+                    <p class="mb-2">{{ notification.message }}</p>
+
+                    <div class="small text-muted mb-3">
+                        <span class="me-3">
+                            <i class="bi bi-clock me-1" aria-hidden="true"></i>
+                            {{ notification.created_at|date:'d.m.Y H:i:s' }}
+                        </span>
+                        <span>Событие №{{ notification.id }}</span>
+                    </div>
+
+                    <a href="/transactions/{{ notification.transaction_id }}/" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-search me-1" aria-hidden="true"></i>
+                        Открыть транзакцию №{{ notification.transaction_id }}
+                    </a>
+                </div>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-5 my-3 border rounded-3 bg-light" role="status">
+        <i class="bi bi-bell-slash text-secondary display-4 d-block mb-3" aria-hidden="true"></i>
+        <h5 class="fw-bold">Уведомлений пока нет</h5>
+        <p class="text-muted mb-4">
+            После регистрации транзакции здесь появится событие с её номером, отправителем и суммой.
+        </p>
+        <a href="/transactions/new/" class="btn btn-primary px-4">
+            <i class="bi bi-plus-circle me-2" aria-hidden="true"></i>Добавить первую транзакцию
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

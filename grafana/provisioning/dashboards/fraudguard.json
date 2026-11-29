@@ -20,7 +20,7 @@
         "y": 0
       },
       "options": {
-        "content": "# FraudGuard v0.0.4\n\nСистема фрод-мониторинга финансовых транзакций\n\n- Приложение: http://localhost:8080\n- База данных: PostgreSQL 18\n- Назначение панели: аналитика транзакций",
+        "content": "# FraudGuard v0.0.5\n\nСистема фрод-мониторинга финансовых транзакций\n\n- Приложение: http://localhost:8080\n- База данных: PostgreSQL 18\n- Назначение панели: аналитика транзакций",
         "mode": "markdown"
       },
       "pluginVersion": "11.4.0"
@@ -448,7 +448,7 @@
   },
   "timepicker": {},
   "timezone": "browser",
-  "title": "FraudGuard v0.0.4",
+  "title": "FraudGuard v0.0.5",
   "uid": "fraudguard-v004",
   "version": 1,
   "weekStart": ""
