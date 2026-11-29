@@ -195,7 +195,7 @@ def transaction_detail(request, tx_id):
 def notification_list(request):
     """Экран внутренних уведомлений о транзакциях, ожидающих проверки."""
     notifications = Notification.objects.select_related('transaction').all()
-    return render(request, 'notification_list.html.html', {
+    return render(request, 'notification_list.html', {
         'notifications': notifications,
     })
 
