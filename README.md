@@ -55,7 +55,7 @@ FraudGuard — учебная информационная система для
 
 - Репозиторий: https://gitverse.ru/lleninnn/mispisit-lab1
 - Ветка: `lab5`
-- Pull Request: https://gitverse.ru/lleninnn/mispisit-lab1/pulls (`lab5` → `main`; после создания PR укажите его прямую ссылку)
+- Pull Request: https://gitverse.ru/lleninnn/mispisit-lab1/pulls/7
 - Образ приложения: `lleninnn/mispisit-lab1:0.0.5`
 - Страница образа: https://hub.docker.com/r/lleninnn/mispisit-lab1
 
