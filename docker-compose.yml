@@ -2,7 +2,7 @@ name: mispisit-nikolskiy
 
 services:
   app:
-    image: lleninnn/mispisit-lab1:0.0.4
+    image: lleninnn/mispisit-lab1:0.0.5
     ports:
       - "8080:8080"
     depends_on:

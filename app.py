@@ -6,7 +6,7 @@ from django.urls import path
 from django.http import HttpResponseRedirect
 from django.shortcuts import render
 from django.core.management import execute_from_command_line
-from django.db import models, connection
+from django.db import models, connection, transaction as db_transaction
 from django.db.models import Sum
 import django
 
@@ -41,6 +41,9 @@ if not settings.configured:
         STATICFILES_DIRS=[
             os.path.join(BASE_DIR, 'static'),
         ],
+        DEFAULT_AUTO_FIELD='django.db.models.AutoField',
+        TIME_ZONE='Europe/Moscow',
+        USE_TZ=True,
     )
 
 django.setup()
@@ -56,9 +59,27 @@ class Transaction(models.Model):
         managed = False
         db_table = 'transactions'
 
-# 3. ИНИЦИАЛИЗАЦИЯ ТАБЛИЦЫ
+
+class Notification(models.Model):
+    """Внутреннее уведомление эксперта о новой транзакции на проверку."""
+    transaction = models.ForeignKey(
+        Transaction,
+        on_delete=models.CASCADE,
+        related_name='notifications',
+        db_column='transaction_id',
+    )
+    message = models.CharField(max_length=500)
+    status = models.CharField(max_length=20, default='Новое')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        managed = False
+        db_table = 'notifications'
+        ordering = ['-created_at', '-id']
+
+# 3. ИНИЦИАЛИЗАЦИЯ ТАБЛИЦ
 def init_db():
-    """Создаёт таблицу транзакций при старте, если она ещё не существует."""
+    """Создаёт таблицы транзакций и уведомлений при старте приложения."""
     try:
         with connection.cursor() as cursor:
             cursor.execute('''
@@ -69,8 +90,18 @@ def init_db():
                     status VARCHAR(50) NOT NULL
                 )
             ''')
+            cursor.execute('''
+                CREATE TABLE IF NOT EXISTS notifications (
+                    id SERIAL PRIMARY KEY,
+                    transaction_id INTEGER NOT NULL
+                        REFERENCES transactions(id) ON DELETE CASCADE,
+                    message VARCHAR(500) NOT NULL,
+                    status VARCHAR(20) NOT NULL DEFAULT 'Новое',
+                    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                )
+            ''')
     except Exception as e:
-        print(f"[ Warning ] Не удалось инициализировать таблицу transactions: {e}")
+        print(f"[ Warning ] Не удалось инициализировать таблицы приложения: {e}")
 
 init_db()
 
@@ -96,7 +127,7 @@ def index(request):
         'pending_count': pending_count,
         'total_amount': total_amount,
         'recent_txs': recent_txs,
-        'version': '0.0.4'
+        'version': '0.0.5'
     }
     return render(request, 'index.html', context)
 
@@ -119,11 +150,22 @@ def transaction_new(request):
             if not sender:
                 error = "Укажите наименование отправителя."
             else:
-                Transaction.objects.create(
-                    amount=amount,
-                    sender=sender,
-                    status='На проверке'
-                )
+                # Операция и событие о ней сохраняются как единое целое.
+                with db_transaction.atomic():
+                    tx = Transaction.objects.create(
+                        amount=amount,
+                        sender=sender,
+                        status='На проверке'
+                    )
+                    Notification.objects.create(
+                        transaction=tx,
+                        message=(
+                            f'Зарегистрирована транзакция #{tx.id}. '
+                            f'Отправитель: {tx.sender}. Сумма: {tx.amount} ₽. '
+                            'Требуется экспертная проверка.'
+                        ),
+                        status='Новое'
+                    )
                 return HttpResponseRedirect('/transactions/')
         except InvalidOperation:
             error = "Введите корректную положительную сумму (например: 15000.50)."
@@ -149,6 +191,15 @@ def transaction_detail(request, tx_id):
 
     return render(request, 'transaction_detail.html', {'tx': tx})
 
+
+def notification_list(request):
+    """Экран внутренних уведомлений о транзакциях, ожидающих проверки."""
+    notifications = Notification.objects.select_related('transaction').all()
+    return render(request, 'notification_list.html.html', {
+        'notifications': notifications,
+    })
+
+
 def access_denied(request):
     """Отдельная страница ошибочного сценария."""
     return render(request, 'access_denied.html', {})
@@ -159,6 +210,7 @@ urlpatterns = [
     path('transactions/', transaction_list),
     path('transactions/new/', transaction_new),
     path('transactions/<int:tx_id>/', transaction_detail),
+    path('notifications/', notification_list),
     path('access-denied/', access_denied),
 ]
 
