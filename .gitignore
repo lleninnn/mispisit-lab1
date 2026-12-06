@@ -9,3 +9,6 @@ env/
 # Среда разработки
 .idea/
 .vscode/
+
+# Локальные резервные копии PostgreSQL
+backup/

@@ -23,6 +23,7 @@
                     <th>ID</th>
                     <th>Отправитель</th>
                     <th>Сумма (₽)</th>
+                    <th>Приоритет</th>
                     <th>Статус безопасности</th>
                     <th class="text-end">Управление</th>
                 </tr>
@@ -33,6 +34,15 @@
                     <td class="fw-bold">#{{ tx.id }}</td>
                     <td class="fw-medium">{{ tx.sender }}</td>
                     <td data-order="{{ tx.amount }}" class="fw-semibold">{{ tx.amount }} ₽</td>
+                    <td>
+                        {% if tx.review_priority == 'Высокий' %}
+                            <span class="badge bg-danger"><i class="bi bi-flag-fill me-1"></i>Высокий</span>
+                        {% elif tx.review_priority == 'Низкий' %}
+                            <span class="badge bg-secondary"><i class="bi bi-flag me-1"></i>Низкий</span>
+                        {% else %}
+                            <span class="badge bg-info text-dark"><i class="bi bi-flag-fill me-1"></i>Средний</span>
+                        {% endif %}
+                    </td>
                     <td>
                         {% if tx.status == 'Фрод' %}
                             <span class="badge bg-danger"><i class="bi bi-shield-fill-x me-1"></i>Фрод</span>

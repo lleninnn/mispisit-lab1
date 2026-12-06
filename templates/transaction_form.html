@@ -34,6 +34,19 @@
                     </div>
                 </div>
 
+                <div class="mb-4">
+                    <label for="review_priority" class="form-label fw-medium">Приоритет проверки</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light"><i class="bi bi-flag"></i></span>
+                        <select id="review_priority" name="review_priority" class="form-select" required>
+                            {% for priority in priorities %}
+                            <option value="{{ priority }}" {% if priority == selected_priority %}selected{% endif %}>{{ priority }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-text">Для существующих транзакций после обновления установлен приоритет «Средний».</div>
+                </div>
+
                 <div class="d-flex justify-content-end gap-2">
                     <a href="/transactions/" class="btn btn-light border">Отмена</a>
                     <button type="submit" class="btn btn-primary px-4">
