@@ -2,7 +2,7 @@ name: mispisit-nikolskiy
 
 services:
   app:
-    image: lleninnn/mispisit-lab1:0.0.5
+    image: lleninnn/mispisit-lab1:0.0.6
     ports:
       - "8080:8080"
     depends_on:
@@ -43,6 +43,34 @@ services:
       - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/etc/grafana/provisioning/dashboards/fraudguard.json
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning
+    depends_on:
+      db:
+        condition: service_healthy
+
+  backup:
+    image: postgres:18-alpine
+    profiles: ["tools"]
+    environment:
+      - PGPASSWORD=app
+    volumes:
+      - ./backup:/backup
+    command: >-
+      pg_dump -h db -U app -d app
+      --clean --if-exists -f /backup/app.sql
+    depends_on:
+      db:
+        condition: service_healthy
+
+  restore:
+    image: postgres:18-alpine
+    profiles: ["tools"]
+    environment:
+      - PGPASSWORD=app
+    volumes:
+      - ./backup:/backup
+    command: >-
+      psql -v ON_ERROR_STOP=1
+      -h db -U app -d app -f /backup/app.sql
     depends_on:
       db:
         condition: service_healthy

@@ -19,9 +19,13 @@
                     <small class="text-muted d-block">Контрагент (Отправитель):</small>
                     <span class="fs-5 fw-bold">{{ tx.sender }}</span>
                 </div>
-                <div class="p-3 bg-light rounded-3">
+                <div class="p-3 bg-light rounded-3 mb-3">
                     <small class="text-muted d-block">Сумма операции:</small>
                     <span class="fs-4 fw-bold text-primary">{{ tx.amount }} ₽</span>
+                </div>
+                <div class="p-3 bg-light rounded-3">
+                    <small class="text-muted d-block">Приоритет проверки:</small>
+                    <span class="fs-5 fw-bold">{{ tx.review_priority }}</span>
                 </div>
             </div>
 

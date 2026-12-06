@@ -1,16 +1,26 @@
 import sys
 import os
 from decimal import Decimal, InvalidOperation
+from django.apps import AppConfig
 from django.conf import settings
 from django.urls import path
 from django.http import HttpResponseRedirect
 from django.shortcuts import render
 from django.core.management import execute_from_command_line
-from django.db import models, connection, transaction as db_transaction
+from django.db import models, transaction as db_transaction
 from django.db.models import Sum
 import django
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+REVIEW_PRIORITIES = ['Низкий', 'Средний', 'Высокий']
+
+
+class FraudGuardConfig(AppConfig):
+    """Стабильная конфигурация приложения для ORM и миграций."""
+    name = __name__
+    label = 'fraudguard'
+    verbose_name = 'FraudGuard'
+
 
 # 1. КОНФИГУРАЦИЯ И ПОДКЛЮЧЕНИЕ К БД
 if not settings.configured:
@@ -20,9 +30,12 @@ if not settings.configured:
         ROOT_URLCONF=__name__,
         ALLOWED_HOSTS=['*'],
         INSTALLED_APPS=[
-            __name__,
+            f'{__name__}.FraudGuardConfig',
             'django.contrib.staticfiles',
         ],
+        MIGRATION_MODULES={
+            'fraudguard': 'migrations',
+        },
         DATABASES={
             'default': {
                 'ENGINE': 'django.db.backends.postgresql',
@@ -54,9 +67,15 @@ class Transaction(models.Model):
     amount = models.DecimalField(max_digits=15, decimal_places=2)
     sender = models.CharField(max_length=255)
     status = models.CharField(max_length=50, default='На проверке')
+    review_priority = models.CharField(
+        max_length=20,
+        choices=[(priority, priority) for priority in REVIEW_PRIORITIES],
+        default='Средний',
+        db_default='Средний',
+        verbose_name='Приоритет проверки',
+    )
 
     class Meta:
-        managed = False
         db_table = 'transactions'
 
 
@@ -73,39 +92,10 @@ class Notification(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        managed = False
         db_table = 'notifications'
         ordering = ['-created_at', '-id']
 
-# 3. ИНИЦИАЛИЗАЦИЯ ТАБЛИЦ
-def init_db():
-    """Создаёт таблицы транзакций и уведомлений при старте приложения."""
-    try:
-        with connection.cursor() as cursor:
-            cursor.execute('''
-                CREATE TABLE IF NOT EXISTS transactions (
-                    id SERIAL PRIMARY KEY,
-                    amount NUMERIC(15, 2) NOT NULL,
-                    sender VARCHAR(255) NOT NULL,
-                    status VARCHAR(50) NOT NULL
-                )
-            ''')
-            cursor.execute('''
-                CREATE TABLE IF NOT EXISTS notifications (
-                    id SERIAL PRIMARY KEY,
-                    transaction_id INTEGER NOT NULL
-                        REFERENCES transactions(id) ON DELETE CASCADE,
-                    message VARCHAR(500) NOT NULL,
-                    status VARCHAR(20) NOT NULL DEFAULT 'Новое',
-                    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-                )
-            ''')
-    except Exception as e:
-        print(f"[ Warning ] Не удалось инициализировать таблицы приложения: {e}")
-
-init_db()
-
-# 4. ПРЕДСТАВЛЕНИЯ (VIEWS)
+# 3. ПРЕДСТАВЛЕНИЯ (VIEWS)
 def index(request):
     """Главная страница: аналитический дашборд приложения."""
     try:
@@ -127,7 +117,7 @@ def index(request):
         'pending_count': pending_count,
         'total_amount': total_amount,
         'recent_txs': recent_txs,
-        'version': '0.0.5'
+        'version': '0.0.6'
     }
     return render(request, 'index.html', context)
 
@@ -139,6 +129,7 @@ def transaction_list(request):
 def transaction_new(request):
     """Форма регистрации новой транзакции с валидацией данных."""
     error = None
+    selected_priority = request.POST.get('review_priority', 'Средний')
     if request.method == 'POST':
         raw_amount = request.POST.get('amount', '').strip()
         sender = request.POST.get('sender', '').strip()
@@ -149,13 +140,16 @@ def transaction_new(request):
                 raise InvalidOperation
             if not sender:
                 error = "Укажите наименование отправителя."
+            elif selected_priority not in REVIEW_PRIORITIES:
+                error = "Выберите корректный приоритет проверки."
             else:
                 # Операция и событие о ней сохраняются как единое целое.
                 with db_transaction.atomic():
                     tx = Transaction.objects.create(
                         amount=amount,
                         sender=sender,
-                        status='На проверке'
+                        status='На проверке',
+                        review_priority=selected_priority,
                     )
                     Notification.objects.create(
                         transaction=tx,
@@ -170,7 +164,11 @@ def transaction_new(request):
         except InvalidOperation:
             error = "Введите корректную положительную сумму (например: 15000.50)."
 
-    return render(request, 'transaction_form.html', {'error': error})
+    return render(request, 'transaction_form.html', {
+        'error': error,
+        'priorities': REVIEW_PRIORITIES,
+        'selected_priority': selected_priority,
+    })
 
 def transaction_detail(request, tx_id):
     """Карточка проверки транзакции и вынесения вердикта аналитиком."""
@@ -215,4 +213,9 @@ urlpatterns = [
 ]
 
 if __name__ == '__main__':
+    if len(sys.argv) > 1 and sys.argv[1] == 'runserver':
+        # На базе 0.0.5 initial-миграция фиксируется без повторного CREATE TABLE.
+        execute_from_command_line([
+            sys.argv[0], 'migrate', '--fake-initial', '--noinput',
+        ])
     execute_from_command_line(sys.argv)
