@@ -5,10 +5,11 @@ from django.apps import AppConfig
 from django.conf import settings
 from django.urls import path
 from django.http import HttpResponseRedirect
-from django.shortcuts import render
+from django.shortcuts import render, get_object_or_404
 from django.core.management import execute_from_command_line
 from django.db import models, transaction as db_transaction
 from django.db.models import Sum
+from django.views.decorators.http import require_POST
 import django
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -117,7 +118,7 @@ def index(request):
         'pending_count': pending_count,
         'total_amount': total_amount,
         'recent_txs': recent_txs,
-        'version': '0.0.6'
+        'version': '0.0.7'
     }
     return render(request, 'index.html', context)
 
@@ -197,6 +198,16 @@ def notification_list(request):
         'notifications': notifications,
     })
 
+@require_POST
+def notification_read(request, notification_id):
+    """Отмечает внутреннее уведомление прочитанным."""
+    notification = get_object_or_404(Notification, id=notification_id)
+
+    if notification.status == 'Новое':
+        notification.status = 'Прочитано'
+        notification.save(update_fields=['status'])
+
+    return HttpResponseRedirect('/notifications/')
 
 def access_denied(request):
     """Отдельная страница ошибочного сценария."""
@@ -208,6 +219,10 @@ urlpatterns = [
     path('transactions/', transaction_list),
     path('transactions/new/', transaction_new),
     path('transactions/<int:tx_id>/', transaction_detail),
+    path(
+        'notifications/<int:notification_id>/read/',
+        notification_read,
+    ),
     path('notifications/', notification_list),
     path('access-denied/', access_denied),
 ]
