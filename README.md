@@ -42,7 +42,7 @@ FraudGuard — учебная информационная система для
 ```text
 Репозиторий: https://gitverse.ru/lleninnn/mispisit-lab1
 Ветка: lab7
-Pull Request: lab7 → main
+Pull Request: https://gitverse.ru/lleninnn/mispisit-lab1/pulls/10
 Образ: lleninnn/mispisit-lab1:0.0.7
 Адрес: http://localhost:8080
 ```
